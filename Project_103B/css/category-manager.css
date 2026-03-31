@@ -1,0 +1,70 @@
+body {
+  background-color: #f8f9fa;
+  font-family: sans-serif;
+}
+
+.sidebar {
+  width: 250px;
+  height: 100vh;
+  background: #fff;
+  border-right: 1px solid #dee2e6;
+  position: fixed;
+  padding: 20px;
+}
+
+.main-content {
+  margin-left: 250px;
+  padding: 20px;
+}
+.grid-icon {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;        
+  width: 14px;         
+}
+
+.dot {
+  width: 6px;         
+  height: 6px;
+  background-color: #6c757d;
+  border-radius: 1.5px;
+}
+
+
+.status-active {
+  background-color: #e6fcf5;
+  color: #0ca678;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+.status-inactive {
+  background-color: #fff5f5;
+  color: #f03e3e;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+.nav-link.active {
+  background-color: #e7f1ff;
+  color: #0d6efd;
+  border-radius: 8px;
+}
+.table {
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.btn-action {
+  border: none;
+  background: none;
+  margin: 0 5px;
+}
+.btn-edit {
+  color: #fcc419;
+}
+.btn-delete {
+  color: #ff6b6b;
+}
