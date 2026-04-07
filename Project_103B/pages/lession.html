@@ -8,6 +8,12 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <link rel="stylesheet" href="../css/lession.css" />
+  <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+  <script>
+    // Kiểm tra đăng nhập ngay khi vào trang
+    const user = JSON.parse(localStorage.getItem('currentUser')) || JSON.parse(sessionStorage.getItem('currentUser'));
+    if (!user) { window.location.href = './login.html'; }
+  </script>
 </head>
 
 <body>
@@ -24,8 +30,8 @@
         <a href="#" class="nav-link text-dark"><img src="../assets/icons/Vector.svg" alt="vector"> Thống kê</a>
       </li>
       <li class="nav-item">
-        <a href="../pages/subject.html" class="nav-link text-dark"><img src="../assets/icons/subject.svg"
-            alt="subject"></i> Quản lý môn học</a>
+        <a href="../pages/subject.html" class="nav-link text-dark"><img src="../assets/icons/subject.svg" alt="subject">
+          Quản lý môn học</a>
       </li>
       <li class="nav-item">
         <a href="../pages/lession.html" class="nav-link active"><img src="../assets/icons/blue-lession.svg"
@@ -36,132 +42,174 @@
 
   <div class="main-content">
     <div class="d-flex justify-content-between align-items-center mb-4">
-      <div class="grid-icon">
-        <img src="../assets/icons/menu.svg" alt="Menu">
-      </div>
+      <div class="grid-icon"><img src="../assets/icons/menu.svg" alt="Menu"></div>
       <div class="d-flex align-items-center gap-3">
-           <img src="../assets/icons/notification.svg" alt="notification">
+        <img src="../assets/icons/notification.svg" alt="notification">
         <img src="../assets/icons/infor.svg" alt="i4">
         <img src="../assets/icons/setting.svg" alt="setting">
-        <img src="../assets/images/Avatar w. photo.png" alt="avt">
+
+        <div class="dropdown">
+          <img src="../assets/images/Avatar w. photo.png" alt="avt" class="avatar dropdown-toggle" id="userDropdown"
+            data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer">
+          <ul class="dropdown-menu dropdown-menu-end shadow border-0" aria-labelledby="userDropdown">
+            <li class="px-3 py-2 text-muted small" id="userEmailDisplay">user@example.com</li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+            <li>
+              <button class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#logoutConfirmModal">
+                <i class="fa-solid fa-right-from-bracket me-2"></i> Đăng xuất
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
+
+
 
     <div class="row mb-4 align-items-center">
       <div class="col-md-4">
         <h3 class="fw-bold">Bài học</h3>
       </div>
       <div class="col-md-8 d-flex justify-content-end gap-2">
-        <select class="form-select w-25">
-          <option>Lọc theo môn học</option>
-          <option value="Session 01">Session 01 - Tổng quan về HTML</option>
-          <option value="Session 02">Session 02 - Thẻ Inline và Block</option>
-          <option value="Session 12">Session 12 - Thẻ Inline và Block</option>
+        <select class="form-select w-25" id="filterSubject">
+          <option value="all">Lọc theo môn học</option>
         </select>
-        <button class="btn btn-primary px-4">Thêm mới bài học</button>
+        <button class="btn btn-primary px-4" data-bs-toggle="modal" data-bs-target="#lessonModal"
+          onclick="prepareAddLesson()">Thêm mới bài học</button>
       </div>
     </div>
+
     <div class="mb-3">
       <div class="input-group ms-auto" style="width: 300px">
-        <input type="text" class="form-control" placeholder="Tìm kiếm bài học theo tên..." />
+        <input type="text" id="searchLesson" class="form-control" placeholder="Tìm kiếm bài học theo tên..." />
         <span class="input-group-text bg-white"><img src="../assets/icons/search.svg" alt="search"></span>
       </div>
     </div>
+
     <div class="card border-0 shadow-sm">
       <table class="table align-middle mb-0">
         <thead class="table-light">
           <tr class="text-muted" style="font-size: 0.9rem">
-            <th class="ps-4" style="width: 50px">
-              <input type="checkbox" class="form-check-input" />
+            <th class="ps-4" style="width: 50px"><input type="checkbox" class="form-check-input" id="checkAll" /></th>
+            <th id="sortLessonName" style="cursor: pointer;">
+              Tên bài học <i class="fa-solid fa-arrow-down" id="iconSortName"></i>
             </th>
-            <th>Tên bài học <i class="fa-solid fa-arrow-down ms-1"></i></th>
-            <th>Thời gian học <i class="fa-solid fa-arrow-down ms-1"></i></th>
+            <th id="sortLessonDuration" style="cursor: pointer;">
+              Thời gian học <i class="fa-solid fa-arrow-down" id="iconSortDuration"></i>
+            </th>
             <th>Trạng thái</th>
             <th class="text-center">Chức năng</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td class="ps-4">
-              <input type="checkbox" class="form-check-input" checked />
-            </td>
-            <td>Session 01 - Tổng quan về HTML</td>
-            <td>45</td>
-            <td><span class="status-active">● Đã hoàn thành</span></td>
-            <td class="text-center">
-              <button class="btn-action btn-delete">
-                <img src="../assets/icons/rubbish.svg" alt="rubbish">
-              </button>
-              <button class="btn-action btn-edit">
-                <img src="../assets/icons/pen.svg" alt="pen">
-              </button>
-            </td>
-          </tr>
-          <tr>
-            <td class="ps-4">
-              <input type="checkbox" class="form-check-input" />
-            </td>
-            <td>Session 02 - Thẻ Inline và Block</td>
-            <td>60</td>
-            <td><span class="status-inactive">● Chưa hoàn thành</span></td>
-            <td class="text-center">
-              <button class="btn-action btn-delete">
-                <img src="../assets/icons/rubbish.svg" alt="rubbish">
-              </button>
-              <button class="btn-action btn-edit">
-                <img src="../assets/icons/pen.svg" alt="pen">
-              </button>
-            </td>
-          </tr>
-          <tr>
-            <td class="ps-4">
-              <input type="checkbox" class="form-check-input" checked/>
-            </td>
-            <td>Session 12 - Con trỏ trong C</td>
-            <td>45</td>
-            <td><span class="status-active">● Đã hoàn thành</span></td>
-            <td class="text-center">
-              <button class="btn-action btn-delete">
-                <img src="../assets/icons/rubbish.svg" alt="rubbish">
-              </button>
-              <button class="btn-action btn-edit">
-                <img src="../assets/icons/pen.svg" alt="pen">
-              </button>
-            </td>
-          </tr>
+        <tbody id="lesson-table-body">
         </tbody>
       </table>
     </div>
-
-    <nav class="mt-4">
-      <ul class="pagination justify-content-center border-0 gap-1">
-        <li class="page-item">
-          <a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-left"></i></a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#">1</a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#">2</a>
-        </li>
-        <li class="page-item active">
-          <a class="page-link border rounded" href="#">3</a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#">4</a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#">...</a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#">20</a>
-        </li>
-        <li class="page-item">
-          <a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-right"></i></a>
-        </li>
-      </ul>
-    </nav>
   </div>
+
+  <div class="modal fade" id="lessonModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold" id="lessonModalLabel">Thêm mới bài học</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="lessonForm">
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Tên bài học</label>
+              <input type="text" class="form-control" id="lessonName" placeholder="Nhập tên bài học...">
+              <div id="nameError" class="text-danger small mt-1" style="display: none;">Tên bài học không được để trống
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Tên môn học</label>
+              <select class="form-select" id="lessonSubjectSelect">
+              </select>
+              <div id="subjectError" class="text-danger small mt-1" style="display: none;">Vui lòng chọn môn học</div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label small fw-bold">Thời gian học (phút)</label>
+              <input type="number" class="form-control" id="lessonDuration" value="45">
+              <div id="durationError" class="text-danger small mt-1" style="display: none;">Thời gian học không hợp lệ
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" class="btn btn-primary px-4" id="btnSaveLesson">Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="deleteLessonModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow p-4">
+        <h3 class="fw-bold mb-3">Xác nhận</h3>
+        <p class="text-muted">Bạn có chắc chắn muốn xóa bài học này không?</p>
+        <div class="d-flex justify-content-end gap-3 border-top pt-4 mt-4">
+          <button type="button" class="btn btn-light border px-4" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" id="confirmDeleteBtn" class="btn btn-danger px-4">Xóa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Xác nhận đăng xuất</h5><button type="button" class="btn-close"
+            data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">Bạn có chắc chắn muốn thoát khỏi hệ thống không?</div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+          <button type="button" id="confirmLogoutBtn" class="btn btn-danger px-4">Đăng xuất</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="mt-4">
+    <ul class="pagination justify-content-center border-0 gap-1">
+      <li class="page-item">
+        <a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-left"></i></a>
+      </li>
+      <li class="page-item active">
+        <a class="page-link border rounded" href="#">1</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#">2</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#">3</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#">4</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#">...</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#">20</a>
+      </li>
+      <li class="page-item">
+        <a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-right"></i></a>
+      </li>
+    </ul>
+  </nav>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+  <script src="../js/lession.js"></script>
 </body>
 
 </html>

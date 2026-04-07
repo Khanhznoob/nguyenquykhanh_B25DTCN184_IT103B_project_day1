@@ -1,5 +1,7 @@
 let subjects = JSON.parse(localStorage.getItem('subjects')) || [];
 let editId = 0;
+let isAscending = true;
+let subjectIdToDelete = null;
 
 const subjectTableBody = document.getElementById("subject-table-body");
 const subjectNameInput = document.getElementById("subjectName");
@@ -8,9 +10,6 @@ const statusFilter = document.getElementById("statusFilter");
 const addSubjectModalElement = document.getElementById("addSubjectModal");
 const submitBtn = addSubjectModalElement?.querySelector(".btn-primary");
 const modalTitle = document.getElementById("addSubjectModalLabel");
-
-
-let subjectIdToDelete = null;
 
 addSubjectModalElement.addEventListener('shown.bs.modal', function () {
     subjectNameInput.focus();
@@ -43,20 +42,16 @@ function clearInputError() {
 
 subjectNameInput.addEventListener("input", clearInputError);
 
-function showToast(message) {
-    Toastify({
-        text: message,
-        duration: 3000,
-        gravity: "top",
-        position: "right",
-        stopOnFocus: true
-    }).showToast();
+function showToast(m) {
+    if (typeof Toastify !== 'undefined') {
+        Toastify({ text: m, duration: 2000, gravity: "top", position: "right", backgroundColor: "#0d6efd" }).showToast();
+    }
 }
 
 function renderSubjects(data = subjects) {
     subjectTableBody.innerHTML = "";
     if (data.length === 0) {
-        subjectTableBody.innerHTML = `<tr><td colspan="3" class="text-center" style="font-weight: bold; color: gray; padding: 20px;">Không tìm thấy môn học nào</td></tr>`;
+        subjectTableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="font-weight: bold; color: gray; padding: 20px;">Không tìm thấy môn học nào</td></tr>`;
         return;
     }
 
@@ -194,9 +189,50 @@ document.getElementById("confirmDeleteBtn")?.addEventListener("click", function 
     }
 });
 
+function setupUserInfo() {
+    const user = JSON.parse(localStorage.getItem('currentUser')) || JSON.parse(sessionStorage.getItem('currentUser'));
+
+    if (user && user.email) {
+        const emailElement = document.getElementById("userEmailDisplay");
+        if (emailElement) {
+            emailElement.innerText = user.email;
+        }
+    }
+}
+
+
+function sortSubjects() {
+    subjects.sort((a, b) => {
+        const nameA = a.name.toLowerCase();
+        const nameB = b.name.toLowerCase();
+
+        if (isAscending) {
+            return nameA.localeCompare(nameB);
+        } else {
+            return nameB.localeCompare(nameA);
+        }
+    });
+
+    isAscending = !isAscending;
+
+    const sortIcon = document.getElementById("sortIcon");
+    if (sortIcon) {
+        if (isAscending) {
+            sortIcon.className = "fa-solid fa-arrow-up";
+        } else {
+            sortIcon.className = "fa-solid fa-arrow-down";
+        }
+    }
+
+    renderSubjects();
+}
+
+document.getElementById("sortSubjectName")?.addEventListener("click", sortSubjects);
+
+setupUserInfo();
+renderSubjects();
+
 document.getElementById("confirmLogoutBtn")?.addEventListener("click", function () {
     sessionStorage.removeItem("currentUser");
-    window.location.replace("../pages/login.html");
+    window.location.replace("./login.html");
 });
-
-renderSubjects();
