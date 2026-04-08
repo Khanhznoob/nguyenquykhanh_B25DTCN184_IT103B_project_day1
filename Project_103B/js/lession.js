@@ -2,6 +2,8 @@ let lessons = JSON.parse(localStorage.getItem('lessons')) || [];
 let subjects = JSON.parse(localStorage.getItem('subjects')) || [];
 let editId = null;
 let deleteId = null;
+let currentPage = 1;
+const itemsPerPage = 5;
 
 const tableBody = document.getElementById("lesson-table-body");
 const lessonModal = new bootstrap.Modal(document.getElementById('lessonModal'));
@@ -66,17 +68,26 @@ function syncData() {
     }
 }
 
+// Cập nhật hàm Render để hỗ trợ phân trang
 function renderLessons(data = lessons) {
     syncData();
     tableBody.innerHTML = "";
     checkAll.checked = false;
 
+    const totalPages = Math.max(1, Math.ceil(data.length / itemsPerPage));
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const start = (currentPage - 1) * itemsPerPage;
+    const pageData = data.slice(start, start + itemsPerPage);
+
     if (data.length === 0) {
-        tableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="font-weight: bold; color: gray; padding: 20px;">Không tìm thấy môn học nào</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="font-weight: bold; color: gray; padding: 20px;">Không tìm thấy bài học nào</td></tr>`;
+        renderPagination(0, 0);
         return;
     }
 
-    data.forEach(item => {
+    pageData.forEach(item => {
         const isCompleted = item.status === 'completed';
         const rowHtml = `
             <tr>
@@ -104,20 +115,65 @@ function renderLessons(data = lessons) {
     });
 
     setupCheckboxEvents();
+    renderPagination(totalPages, data.length);
+}
+
+function renderPagination(totalPages, totalItems) {
+    const paginationEl = document.getElementById("paginationContainer");
+    if (!paginationEl) return;
+    paginationEl.innerHTML = "";
+    if (totalItems === 0) return;
+
+    const ul = document.createElement("ul");
+    ul.className = "pagination justify-content-center border-0 gap-1 mb-0";
+
+    const prevLi = document.createElement("li");
+    prevLi.className = `page-item ${currentPage === 1 ? "disabled" : ""}`;
+    prevLi.innerHTML = `<a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-left"></i></a>`;
+    prevLi.onclick = (e) => { e.preventDefault(); if(currentPage > 1) { currentPage--; handleFilter(); } };
+    ul.appendChild(prevLi);
+
+    const pages = getPaginationPages(currentPage, totalPages);
+    pages.forEach(p => {
+        const li = document.createElement("li");
+        if (p === "...") {
+            li.className = "page-item disabled";
+            li.innerHTML = `<a class="page-link border rounded" href="#">…</a>`;
+        } else {
+            li.className = `page-item ${p === currentPage ? "active" : ""}`;
+            li.innerHTML = `<a class="page-link border rounded" href="#">${p}</a>`;
+            li.onclick = (e) => { e.preventDefault(); currentPage = p; handleFilter(); };
+        }
+        ul.appendChild(li);
+    });
+
+    const nextLi = document.createElement("li");
+    nextLi.className = `page-item ${currentPage === totalPages ? "disabled" : ""}`;
+    nextLi.innerHTML = `<a class="page-link border rounded" href="#"><i class="fa-solid fa-arrow-right"></i></a>`;
+    nextLi.onclick = (e) => { e.preventDefault(); if(currentPage < totalPages) { currentPage++; handleFilter(); } };
+    ul.appendChild(nextLi);
+
+    paginationEl.appendChild(ul);
+}
+
+function getPaginationPages(current, total) {
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages = [];
+    if (current <= 4) pages.push(1, 2, 3, 4, 5, "...", total);
+    else if (current >= total - 3) pages.push(1, "...", total - 4, total - 3, total - 2, total - 1, total);
+    else pages.push(1, "...", current - 1, current, current + 1, "...", total);
+    return pages;
 }
 
 function setupCheckboxEvents() {
     const checkboxes = document.querySelectorAll(".lesson-checkbox");
-
     checkboxes.forEach(checkbox => {
         checkbox.addEventListener("change", function () {
             const lessonId = parseInt(this.getAttribute("data-id"));
             const index = lessons.findIndex(l => l.id === lessonId);
-
             if (index !== -1) {
                 lessons[index].status = this.checked ? 'completed' : 'pending';
                 localStorage.setItem('lessons', JSON.stringify(lessons));
-
                 handleFilter();
             }
         });
@@ -127,9 +183,6 @@ function setupCheckboxEvents() {
 checkAll.addEventListener("change", function () {
     const checkboxes = document.querySelectorAll(".lesson-checkbox");
     const newStatus = this.checked ? 'completed' : 'pending';
-
-    checkboxes.forEach(cb => cb.checked = this.checked);
-
     const currentTableIds = Array.from(checkboxes).map(cb => parseInt(cb.getAttribute("data-id")));
 
     lessons.forEach(lesson => {
@@ -140,24 +193,18 @@ checkAll.addEventListener("change", function () {
 
     localStorage.setItem('lessons', JSON.stringify(lessons));
     handleFilter(); 
-    showToast(this.checked ? "Đã hoàn thành tất cả bài học đang hiện" : "Đã bỏ chọn tất cả");
+    showToast(this.checked ? "Đã hoàn thành các bài trên trang này" : "Đã bỏ chọn tất cả");
 });
 
-
 document.getElementById("btnSaveLesson").addEventListener("click", () => {
-    const nameEl = document.getElementById("lessonName");
-    const subEl = document.getElementById("lessonSubjectSelect");
-    const durEl = document.getElementById("lessonDuration");
-
-    const name = nameEl.value.trim();
-    const sub = subEl.value;
-    const dur = durEl.value;
+    const name = document.getElementById("lessonName").value.trim();
+    const sub = document.getElementById("lessonSubjectSelect").value;
+    const dur = document.getElementById("lessonDuration").value;
 
     let isValid = true;
     if (!name) { showError("lessonName", "nameError"); isValid = false; }
     if (!sub) { showError("lessonSubjectSelect", "subjectError"); isValid = false; }
     if (!dur || dur <= 0) { showError("lessonDuration", "durationError"); isValid = false; }
-
     if (!isValid) return;
 
     if (editId) {
@@ -165,9 +212,10 @@ document.getElementById("btnSaveLesson").addEventListener("click", () => {
         lessons[idx] = { ...lessons[idx], name, subjectName: sub, duration: dur };
     } else {
         lessons.unshift({ id: Date.now(), name, subjectName: sub, duration: dur, status: 'pending' });
+        currentPage = 1; 
     }
     localStorage.setItem('lessons', JSON.stringify(lessons));
-    renderLessons();
+    handleFilter();
     lessonModal.hide();
     showToast(editId ? "Cập nhật thành công" : "Thêm thành công");
 });
@@ -189,11 +237,9 @@ window.startEdit = (id) => {
         document.getElementById("lessonSubjectSelect").value = l.subjectName;
         document.getElementById("lessonDuration").value = l.duration;
         document.getElementById("lessonModalLabel").innerText = "Cập nhật bài học";
-        
         clearError("lessonName", "nameError");
         clearError("lessonSubjectSelect", "subjectError");
         clearError("lessonDuration", "durationError");
-        
         lessonModal.show();
     }
 };
@@ -202,7 +248,7 @@ window.prepareDelete = (id) => { deleteId = id; deleteModal.show(); };
 document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
     lessons = lessons.filter(l => l.id !== deleteId);
     localStorage.setItem('lessons', JSON.stringify(lessons));
-    renderLessons();
+    handleFilter();
     deleteModal.hide();
     showToast("Xóa thành công");
 });
@@ -219,9 +265,8 @@ function handleFilter() {
     renderLessons(filtered);
 }
 
-document.getElementById("searchLesson").addEventListener("input", handleFilter);
-document.getElementById("filterSubject").addEventListener("change", handleFilter);
-
+document.getElementById("searchLesson").addEventListener("input", () => { currentPage = 1; handleFilter(); });
+document.getElementById("filterSubject").addEventListener("change", () => { currentPage = 1; handleFilter(); });
 
 function showToast(m) {
     if (typeof Toastify !== 'undefined') {
@@ -235,15 +280,14 @@ let durationOrder = 'asc';
 function sortByName() {
     lessons.sort((a, b) => {
         return nameOrder === 'asc' 
-            ? a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'})
-            : b.name.localeCompare(a.name, undefined, {numeric: true, sensitivity: 'base'});
+            ? a.name.localeCompare(b.name, undefined, {numeric: true})
+            : b.name.localeCompare(a.name, undefined, {numeric: true});
     });
-
     const icon = document.getElementById("iconSortName");
     if(icon) icon.className = nameOrder === 'asc' ? "fa-solid fa-arrow-down" : "fa-solid fa-arrow-up";
-    
     nameOrder = (nameOrder === 'asc') ? 'desc' : 'asc';
-    renderLessons();
+    currentPage = 1;
+    handleFilter();
 }
 
 function sortByDuration() {
@@ -252,12 +296,11 @@ function sortByDuration() {
             ? parseInt(a.duration) - parseInt(b.duration)
             : parseInt(b.duration) - parseInt(a.duration);
     });
-
     const icon = document.getElementById("iconSortDuration");
     if(icon) icon.className = durationOrder === 'asc' ? "fa-solid fa-arrow-up" : "fa-solid fa-arrow-down";
-
     durationOrder = (durationOrder === 'asc') ? 'desc' : 'asc';
-    renderLessons();
+    currentPage = 1;
+    handleFilter();
 }
 
 document.getElementById("sortLessonName")?.addEventListener("click", sortByName);
@@ -265,4 +308,4 @@ document.getElementById("sortLessonDuration")?.addEventListener("click", sortByD
 
 setupUserInfo();
 renderSubjectOptions();
-renderLessons();
+handleFilter();
